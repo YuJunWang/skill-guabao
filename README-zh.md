@@ -100,12 +100,12 @@ GuaBao 內建多項安全檢查，防止不小心的覆蓋或衝突：
 
 ## 🗂️ 四大外掛分類
 
-| 類別 | 適用情境 | AI 可否修改 | 更新方式 |
+| 類別 | 適用情境 | AI 可否修改 | 更新與同步方式 |
 |:---:|---|:---:|---|
-| `git_tracked_skills` | 自行開發並推上 GitHub 的外掛 | ✅ 可以 | Symlink 直改，或編輯後執行同步腳本 |
-| `local_utility_skills` | 僅本地使用的小工具 | ✅ 可以 | 直接修改即可 |
-| `third_party_git_skills` | 從開源社群抓取的第三方外掛 | 🔴 禁止 | 封存舊版並重新 `git clone` 最新版 |
-| `system_bundled_skills` | Antigravity 系統內建外掛 | 🔴 禁止 | 隨系統自動更新 |
+| `git_tracked_skills` | 自行開發的獨立開源專案 (如 GuaBao) | ✅ 可以 | 目錄即 Repo (Repo=Runtime)，直接 git commit/push |
+| `local_utility_skills` | 本地自訂或集中託管外掛 (如生圖公式) | ✅ 可以 | 透過全域 `sync.ps1 push` 跨裝置同步 |
+| `third_party_git_skills` | 從開源社群抓取的第三方外掛 | 🔴 禁止 | 封存舊版並透過 GuaBao 正規化匯入，再推至 Dotfiles |
+| `system_bundled_skills` | Antigravity 系統內建外掛 | 🔴 禁止 | 隨系統本體自動更新 |
 
 ---
 

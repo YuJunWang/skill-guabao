@@ -15,11 +15,10 @@ trusted_hosts:
 # 類別一：受 Git 控管的核心開源專案
 # 由使用者自行開發並推送到 GitHub 的開源專案。
 git_tracked_skills:
-  # 範例：
+  # 範例（獨立 Git Repo，執行環境與版控合一）：
   # my-custom-plugin:
-  #   status: "Physical / Synced via Script"
-  #   repo_local_path: "C:\\path\\to\\real\\repo"
-  #   sync_script: "C:\\path\\to\\sync_script.ps1"
+  #   status: "Repo = Runtime"
+  #   repo_local_path: "C:\\path\\to\\plugins\\my-custom-plugin"
   #   github_url: "https://github.com/username/my-custom-plugin"
   #   version: "1.0.0"
   #   last_updated: "YYYY-MM-DD"

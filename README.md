@@ -105,11 +105,11 @@ python scripts/guabao_updater.py --bump <skill_name>
 
 ## 🗂️ The Four Plugin Categories
 
-| Category | Use Case | AI Editable? | Update Method |
+| Category | Use Case | AI Editable? | Update & Sync Method |
 |:---:|---|:---:|---|
-| `git_tracked_skills` | Open source plugins developed by you | ✅ Yes | Edit directly via Symlink, or use sync scripts for monorepos |
-| `local_utility_skills` | Lightweight, local-only tools | ✅ Yes | Edit directly |
-| `third_party_git_skills` | Open source plugins pulled from GitHub | 🔴 Prohibited | Archive old version and re-clone the latest version |
+| `git_tracked_skills` | Independent open-source plugins (e.g. GuaBao) | ✅ Yes | Repo = Runtime, git commit/push directly |
+| `local_utility_skills` | Local tools or centralized plugins (e.g. image formulas) | ✅ Yes | Tracked and synced across devices via `sync.ps1 push` |
+| `third_party_git_skills` | Open source plugins pulled from GitHub | 🔴 Prohibited | Archive old version, normalize import via GuaBao, push to Dotfiles |
 | `system_bundled_skills` | Core plugins bundled with the system | 🔴 Prohibited | Automatic with system updates |
 
 ---

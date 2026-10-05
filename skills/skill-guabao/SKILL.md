@@ -33,38 +33,23 @@ GuaBao 內建了自動化更新檢查腳本，能分析 `third_party_git_skills`
 ## 🚦 行為約束 (Behavioral Constraints)
 根據 `plugins_inventory.yaml` 中的分類，你必須遵守以下相應的檔案存取與版本管理規則：
 
-### 1. `git_tracked_skills` (類別一：自行開發的核心專案)
-這些外掛是使用者自行開發並推送到 GitHub 的開源專案，分為兩種子模式，**必須先讀取清單的 `status` 欄位**才能決定操作方式：
-
----
-
-#### 子模式 A：`status: Symlink / Repo = Runtime`（如 `skill-guabao`）
-`plugins/<skill_name>/` 目錄**本身就是 Git Repo 根目錄**（裡面有 `.git`）。執行環境與版控環境合而為一。
+### 1. `git_tracked_skills` (類別一：自行開發的獨立開源專案)
+這些外掛是使用者自行開發並推送到 GitHub 的獨立開源專案（如 `skill-guabao`）。
+- **模式**：`status: Repo = Runtime`。`plugins/<skill_name>/` 目錄本身就是獨立 Git Repo（含 `.git`）。
 - **可否編輯**：🟢 完全可以。
 - **操作流程**：
   1. 直接在 `plugins/<skill_name>/` 編輯檔案，修改立即生效。
-  2. 在同一目錄執行 `git add`、`git commit`、`git push`。**不需要 sync_script**。
+  2. 在該目錄直接執行 `git add`、`git commit`、`git push`。
   3. Push 完畢後執行 `--bump` 更新清單日期。
+- **架構簡化**：全面廢除過往繁瑣的「Monorepo / Sync Required」模式。歷史留存外掛（如 `presentation_architect`）標記為 `Archived / Sunset`，不再需要 `sync_script` 拷貝。
 
----
-
-#### 子模式 B：`status: Monorepo / Sync Required`（如 `presentation_architect`、`antigravity-image-master`）
-這類 skill 屬於某個 **monorepo**（多個 plugin 共用一個 GitHub Repo）。由於 Antigravity 系統**不支援 Junction/Symlink 讀取**，`plugins/` 底下只能是實體目錄拷貝，因此執行環境與 Git Repo 必然是兩個獨立的位置，透過 `sync_script` 橋接。
+### 2. `local_utility_skills` (類別二：Dotfiles 集中託管外掛)
+這些是使用者本地使用、或直接由個人全域設定庫維護的實用工具包（如 `antigravity-image-master`、`humanizing-ai-text`、`global-wiki-query`）。
+- **模式**：`status: Dotfiles Tracked`。由全域 `antigravity-config` 倉庫統一進行多裝置版本控管與分發。
 - **可否編輯**：🟢 完全可以。
-- **`repo_local_path` 的意義**：指向 monorepo 的**根目錄**（例如 `agy-pptx-studio/`），而非 plugin 子目錄。
-- **操作流程（同步方向：執行環境 → Repo）**：
-  1. 直接在 `plugins/<skill_name>/` 編輯並測試，修改立即生效。
-  2. 測試完成後，**必須**執行清單中的 `sync_script`，將改動從執行環境單向複製回 monorepo 的對應子目錄。
-  3. 切換至 `repo_local_path` 目錄，執行 `git add`、`git commit`、`git push`。
-  4. 執行 `--bump` 更新清單日期。
-- **⚠️ 重要警告**：若跳過 sync_script 直接 push，Git Repo 將**不會**包含你在執行環境做的改動，造成版本落後！
-- **反向部署（Repo → 執行環境）**：若從其他裝置更新了 Repo，需在 monorepo 執行 `git pull`，再**手動**將對應子目錄內容複製回 `plugins/<skill_name>/`（可撰寫反向 deploy 腳本）。
-
-### 2. `local_utility_skills` (類別二：本地小工具)
-這些是使用者僅在本地使用的輕量級工具包，不受 Git 版本控管。
-- **可否編輯**：🟢 完全可以。
-- **編輯規則**：可直接修改 `config/plugins/` 內的檔案。
-- **強制操作**：無須 commit。
+- **操作流程**：
+  1. 直接在 `config/plugins/<skill_name>/` 修改檔案，即刻生效。
+  2. 修改後透過全域 `.\sync.ps1 push` 即可無縫同步至所有工作電腦，零跨目錄拷貝負擔。
 
 ### 3. `third_party_git_skills` (類別三：第三方 GitHub 專案)
 這些是使用者手動從開源社群抓取下來的第三方外掛。不同生態系（Claude, Cursor, LangChain 等）的 Skill 架構不盡相同，GuaBao 的職責是在安裝/更新的當下，將其**正規化 (Normalize upon Import)** 成 Antigravity 環境標準格式，讓它們能獨立運作、無需依賴 GuaBao 的任何全局設定。
@@ -101,3 +86,7 @@ GuaBao 內建了自動化更新檢查腳本，能分析 `third_party_git_skills`
 伴隨 Antigravity 核心引擎更新的官方外掛，通常沒有單獨的版本號與外部連結。
 - **可否編輯**：🔴 嚴格禁止。這些外掛屬於系統核心邊界，任何修改都可能導致不可預期的系統崩潰。
 - **更新規則**：它們會隨著 Antigravity 軟體本體自動更新，Agent 不應介入。
+
+### 5. 跨電腦同步聯動與防洩漏守則 (Cross-Device & Leakage Guard)
+- **Dotfiles 同步聯動**：當使用 GuaBao 新增、更新或移除第三方外掛後，必須主動提醒使用者執行 `.\sync.ps1 push`，以確保改動能即時同步至家用與工作裝置。
+- **防洩漏鐵律**：嚴禁在任何 `git_tracked_skills` 或 `plugins/` 內將含有個人筆記（`*draft*.md`）、環境金鑰（`*.env`、`mcp_config.json`）推送到公開 GitHub 倉庫。
