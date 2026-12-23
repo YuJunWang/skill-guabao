@@ -1,8 +1,8 @@
 # Antigravity Plugin Governance Inventory (Template)
-# 
+#
 # 這是 GuaBao (掛包) 外掛總管的基礎設定檔範本。
 # 當 Agent 初次為使用者建立外掛管理系統時，請將此範本複製到使用者的 `config` 目錄下：
-# 路徑：C:\Users\<username>\.gemini\config\plugins_inventory.yaml
+# 路徑：~/.gemini/config/plugins_inventory.yaml
 
 trusted_hosts:
   - github.com/anthropics
@@ -12,42 +12,47 @@ trusted_hosts:
   - github.com/nextlevelbuilder
   - github.com/YuJunWang
 
-# 類別一：受 Git 控管的核心開源專案
-# 由使用者自行開發並推送到 GitHub 的開源專案。
+# 類別一：受 Git 控管的核心開源專案（Repo = Runtime）
+# 每個項目皆為獨立 Git Repo，必須加入外層 ~/.gemini/config/.gitignore，並由 bootstrap.ps1 自動 clone。
 git_tracked_skills:
-  # 範例（獨立 Git Repo，執行環境與版控合一）：
+  skill-guabao:
+    status: "Repo = Runtime"
+    repo_local_path: "~/.gemini/config/plugins/guabao"
+    sync_script: null
+    github_url: "https://github.com/YuJunWang/skill-guabao"
+    last_updated: "2026-12-23"
+    description: "GuaBao 外掛總管，Repo 與執行環境為同一目錄"
+  # 其他範例：
   # my-custom-plugin:
   #   status: "Repo = Runtime"
-  #   repo_local_path: "C:\\path\\to\\plugins\\my-custom-plugin"
+  #   repo_local_path: "~/.gemini/config/plugins/my-custom-plugin"
+  #   sync_script: null
   #   github_url: "https://github.com/username/my-custom-plugin"
   #   version: "1.0.0"
   #   last_updated: "YYYY-MM-DD"
 
-# 類別二：本地實用小工具
-# 僅在本地使用的輕量級工具包，不受 Git 版本控管。
+# 類別二：Dotfiles 集中託管外掛
+# 直接由個人全域設定庫（如 antigravity-config）統一版本控管與跨裝置分發。
 local_utility_skills:
   # 範例：
   # my-local-tool:
-  #   status: "Static / Local Only"
+  #   status: "Dotfiles Tracked"
   #   description: "用來處理某些特定格式的本地工具"
 
 # 類別三：第三方開源外掛
-# 使用者手動從開源社群抓取下來的第三方外掛。GuaBao 引擎會針對此清單檢查更新。
+# 使用者手動從開源社群抓取下來的第三方外掛。GuaBao 引擎會針對此清單檢查更新與本地修改。
 third_party_git_skills:
-  skill-guabao:
-    status: "Static / Tracked"
-    github_url: "https://github.com/YuJunWang/skill-guabao"
-    last_pulled_date: "2026-08-03"
-    last_used_date: "2026-08-03"
-  # 其他範例：
+  # 範例：
   # anthropic-design:
   #   status: "Static / Tracked"
   #   github_url: "https://github.com/anthropics/skills"
+  #   source_skills_path: "skills"
   #   last_pulled_date: "2026-01-01"
+  #   last_pulled_commit: "<commit_sha>"
 
-# 類別四：系統原生外掛
-# 伴隨 Antigravity 核心引擎更新的官方外掛，通常無外部連結，嚴禁修改。
+# 類別四：系統原生／官方市集外掛
+# 伴隨 Antigravity 核心引擎或官方市集更新的外掛，嚴禁修改。
 system_bundled_skills:
   # 範例：
   # core-sdk:
-  #   status: "System Bundled / Unknown Origin"
+  #   status: "Official Marketplace Plugin"

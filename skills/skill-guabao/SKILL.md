@@ -11,13 +11,22 @@ GuaBao 預設管理 `$GUABAO_HOME` 目錄下的外掛 (若未設定 `GUABAO_HOME
 
 - **註冊表位置**：`$GUABAO_HOME/plugins_inventory.yaml`
 - **外掛存放目錄**：`$GUABAO_HOME/plugins/`
-- **更新檢查腳本**：`$GUABAO_HOME/plugins/skill-guabao/scripts/guabao_updater.py`
+- **更新檢查腳本**：`$GUABAO_HOME/plugins/guabao/scripts/guabao_updater.py`
 
-## 🍲 GuaBao Update Checker (更新檢查)
-GuaBao 內建了自動化更新檢查腳本，能分析 `third_party_git_skills` 清單，並利用 GitHub API 幫使用者確認是否有更新。
+## 🍲 GuaBao CLI 與更新檢查 (Updater & Auditor)
+腳本已內建 PEP 723 依賴宣告（`pyyaml`、`requests`），建議一律使用 `uv run` 免手動裝套件（若使用原生 `python`，請先 `pip install pyyaml requests`）。
 - **穩定期判定**：基於系統安全性，腳本採用「3 天穩定期」機制。當發現最新 commit 時，必須該 commit 發布超過 3 天沒有其他改動，才會建議更新，否則將標示為「觀察期」。
-- **更新前防護 (Diff Scan)**：在執行更新之前，`guabao_updater.py` 會利用 GitHub API 取得的 Blob SHA1 自動掃描本地的外掛資料夾。若發現有本地修改，會中斷並警告，防止使用者的心血被遠端覆蓋。
-- **執行方式**：Agent 可透過執行 `python <guabao 安裝路徑>/scripts/guabao_updater.py` 來獲取精美的版本比對報表。若狀態為 `UP_TO_DATE`、`UPDATE_AVAILABLE` 且 `last_pulled_commit` 存在，腳本也會一併進行本地防護掃描。
+- **更新前防護 (Diff Scan)**：利用 GitHub Tree API 取得 Blob SHA1，**依正規化相對路徑**比對本地檔案（避免不同子目錄同名檔案碰撞漏抓）。若偵測到限流 (HTTP 403)，請設定環境變數 `GITHUB_TOKEN`。
+- **常用指令**：
+
+| 用途 | 指令 |
+| :--- | :--- |
+| 掃描第三方外掛更新與本地修改 | `uv run "$env:USERPROFILE\.gemini\config\plugins\guabao\scripts\guabao_updater.py"` |
+| 巡檢註冊表／實體目錄／`.gitignore` 漂移 | `uv run "$env:USERPROFILE\.gemini\config\plugins\guabao\scripts\guabao_updater.py" --audit-drift` |
+| 更新指定外掛日期（支援一/二/三類） | `uv run "$env:USERPROFILE\.gemini\config\plugins\guabao\scripts\guabao_updater.py" --bump <name>` |
+| 紀錄外掛今日已使用 | `uv run "$env:USERPROFILE\.gemini\config\plugins\guabao\scripts\guabao_updater.py" --mark-used <name>` |
+| 查詢閒置外掛（預設 60 天） | `uv run "$env:USERPROFILE\.gemini\config\plugins\guabao\scripts\guabao_updater.py" --idle 60` |
+| 安全封存移除外掛 | `uv run "$env:USERPROFILE\.gemini\config\plugins\guabao\scripts\guabao_updater.py" --uninstall <name>` |
 
 ## 📝 外掛註冊表初始化與新增/移除維護 (Initialization & Maintenance)
 如果使用者是第一次使用 GuaBao，或者系統中尚未存在 `plugins_inventory.yaml`，請執行以下操作：
@@ -34,17 +43,18 @@ GuaBao 內建了自動化更新檢查腳本，能分析 `third_party_git_skills`
 根據 `plugins_inventory.yaml` 中的分類，你必須遵守以下相應的檔案存取與版本管理規則：
 
 ### 1. `git_tracked_skills` (類別一：自行開發的獨立開源專案)
-這些外掛是使用者自行開發並推送到 GitHub 的獨立開源專案（如 `skill-guabao`）。
+這些外掛是使用者自行開發並推送到 GitHub 的獨立開源專案（如 `skill-guabao`、`bambu-print-craft`、`humanizing-ai-text`）。
 - **模式**：`status: Repo = Runtime`。`plugins/<skill_name>/` 目錄本身就是獨立 Git Repo（含 `.git`）。
+- **外層隔離鐵律**：所有 `Repo = Runtime` 外掛**必須**加入外層 `$GUABAO_HOME/.gitignore`（如 `plugins/<folder>/`），防止 `sync.ps1 push` 產生破損 nested gitlink。新增後務必跑 `--audit-drift` 確認通過。
 - **可否編輯**：🟢 完全可以。
 - **操作流程**：
   1. 直接在 `plugins/<skill_name>/` 編輯檔案，修改立即生效。
   2. 在該目錄直接執行 `git add`、`git commit`、`git push`。
-  3. Push 完畢後執行 `--bump` 更新清單日期。
+  3. Push 完畢後執行 `--bump <skill_name>` 更新清單日期。
 - **架構簡化**：全面廢除過往繁瑣的「Monorepo / Sync Required」模式。歷史留存外掛（如 `presentation_architect`）標記為 `Archived / Sunset`，不再需要 `sync_script` 拷貝。
 
 ### 2. `local_utility_skills` (類別二：Dotfiles 集中託管外掛)
-這些是使用者本地使用、或直接由個人全域設定庫維護的實用工具包（如 `antigravity-image-master`、`humanizing-ai-text`、`global-wiki-query`）。
+這些是使用者本地使用、或直接由個人全域設定庫維護的實用工具包（如 `antigravity-image-master`、`global-wiki-query`、`agy-fast-gatekeeper`）。
 - **模式**：`status: Dotfiles Tracked`。由全域 `antigravity-config` 倉庫統一進行多裝置版本控管與分發。
 - **可否編輯**：🟢 完全可以。
 - **操作流程**：
